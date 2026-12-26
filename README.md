@@ -9,7 +9,7 @@
 > A TikTok/Reels-style vertical swipe study feed built in a single HTML file—complete with combos, streaks, a power-up shop, a simulated toppers leaderboard, and multi-user study time tracking.
 
 <p align="center">
-  <img src="assets/studytok-preview.png" alt="StudyTok Class 10th Board Edition Preview" width="750" />
+  <img src="Screenshot 2026-12-26 154707.png" alt="StudyTok Class 10th Board Edition Preview" width="750" />
 </p>
 
 ---

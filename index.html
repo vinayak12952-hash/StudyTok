@@ -1,0 +1,2025 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>StudyTok: Class 10th Board Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #05050a;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            color: #f8fafc;
+        }
+
+        .font-mono-code {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Hide scrollbars cleanly */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Vertical TikTok Scroll Snap */
+        #feed-container {
+            scroll-snap-type: y mandatory;
+            scroll-behavior: smooth;
+            overscroll-behavior-y: contain;
+        }
+
+        .study-card {
+            scroll-snap-align: start;
+            scroll-snap-stop: always;
+            height: 100%;
+            width: 100%;
+            flex-shrink: 0;
+            position: relative;
+        }
+
+        /* Animations */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-7px); }
+            40% { transform: translateX(7px); }
+            60% { transform: translateX(-5px); }
+            80% { transform: translateX(5px); }
+        }
+        .animate-shake {
+            animation: shake 0.36s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.85); opacity: 0; }
+            65% { transform: scale(1.06); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(0) scale(1); opacity: 1; }
+            100% { transform: translateY(-65px) scale(1.15); opacity: 0; }
+        }
+        .animate-float-up {
+            animation: floatUp 0.9s ease-out forwards;
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 10px rgba(249, 115, 22, 0.45); }
+            50% { box-shadow: 0 0 22px rgba(249, 115, 22, 0.85); }
+        }
+        .combo-glow {
+            animation: pulseGlow 1.5s infinite;
+        }
+
+        @keyframes bounceUp {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+        .animate-bounce-up {
+            animation: bounceUp 1.4s ease-in-out infinite;
+        }
+
+        /* Particle Canvas */
+        #particle-canvas {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 45;
+        }
+
+        /* Leaderboard & Usage Log Polish */
+        .rank-row-me {
+            background: linear-gradient(90deg, rgba(139, 92, 246, 0.28) 0%, rgba(236, 72, 153, 0.22) 100%);
+            border-color: rgba(167, 139, 250, 0.75) !important;
+            box-shadow: 0 0 18px rgba(139, 92, 246, 0.25);
+        }
+
+        .live-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 9999px;
+            background-color: #34d399;
+            box-shadow: 0 0 8px #34d399;
+            display: inline-block;
+            animation: pulseDot 1.6s infinite;
+        }
+
+        @keyframes pulseDot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.45; transform: scale(0.8); }
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center bg-[#05050a] selection:bg-violet-500/30">
+
+    <!-- Ambient Desktop Glow -->
+    <div id="ambient-bg" class="fixed inset-0 pointer-events-none transition-all duration-700 opacity-35 blur-3xl"
+         style="background: radial-gradient(circle at 50% 45%, #7c3aed 0%, #05050a 65%);"></div>
+
+    <!-- Main App Shell (Full-bleed on mobile, sleek phone container on desktop) -->
+    <div id="app-shell" class="relative w-full h-full sm:h-[94vh] sm:max-h-[880px] sm:max-w-[440px] sm:rounded-[2.25rem] sm:border sm:border-white/15 bg-slate-950 shadow-[0_0_70px_rgba(0,0,0,0.9)] overflow-hidden flex flex-col">
+
+        <!-- Confetti / Spark Canvas -->
+        <canvas id="particle-canvas"></canvas>
+
+        <!-- TOP FLOATING HUD -->
+        <header class="absolute top-0 left-0 right-0 z-30 pt-3 px-3 pb-2 bg-gradient-to-b from-slate-950/95 via-slate-950/80 to-transparent backdrop-blur-md">
+            <!-- Row 0: Active User Pill & Live Study Timer -->
+            <div class="flex items-center justify-between gap-2 mb-2">
+                <button id="btn-user-pill" type="button" onclick="openUsageModal()"
+                        class="flex items-center gap-1.5 bg-white/10 hover:bg-white/15 border border-white/15 rounded-full px-2.5 py-1 text-[11px] font-bold text-slate-100 transition active:scale-95 cursor-pointer max-w-[68%]">
+                    <span class="live-dot shrink-0"></span>
+                    <span class="truncate">👤 <span id="hud-user-name">Guest</span></span>
+                    <span class="text-white/30">•</span>
+                    <span class="font-mono-code text-emerald-300 shrink-0">⏱ <span id="hud-session-timer">00:00</span></span>
+                </button>
+                <div class="flex items-center gap-1.5">
+                    <button id="btn-open-leaderboard-top" type="button" onclick="openLeaderboardModal()" title="Class 10th Leaderboard"
+                            class="flex items-center gap-1 bg-violet-500/20 hover:bg-violet-500/30 border border-violet-400/35 rounded-full px-2.5 py-1 text-[11px] font-bold text-violet-200 transition active:scale-95 cursor-pointer">
+                        <span>🏆</span>
+                        <span id="hud-rank-badge" class="font-mono-code">#13</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Row 1: Stats Pill & Sound/Shop -->
+            <div class="flex items-center justify-between gap-2 mb-2.5">
+                <!-- Left: Streak + Combo + Level -->
+                <div class="flex items-center gap-1.5 bg-white/10 border border-white/15 rounded-full px-2.5 py-1 backdrop-blur-md">
+                    <span class="text-sm leading-none">🔥</span>
+                    <span id="hud-streak" class="text-xs font-extrabold text-orange-300 font-mono-code">0</span>
+                    <span id="hud-combo" class="hidden text-[10px] font-extrabold px-1.5 py-0.5 rounded-full bg-gradient-to-r from-orange-500 to-rose-500 text-white combo-glow">x2</span>
+                    <span class="text-white/25 text-xs">|</span>
+                    <span class="text-[11px] font-bold text-violet-300" id="hud-level">Lv.1</span>
+                </div>
+
+                <!-- Center: Board Readiness % -->
+                <div class="flex-1 max-w-[135px] bg-white/10 border border-white/15 rounded-full px-2.5 py-1 flex flex-col justify-center">
+                    <div class="flex items-center justify-between text-[9px] font-bold tracking-wide text-slate-300 mb-0.5">
+                        <span>BOARD READY</span>
+                        <span id="hud-readiness-text" class="text-emerald-400 font-mono-code">0%</span>
+                    </div>
+                    <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                        <div id="hud-readiness-bar" class="h-full bg-gradient-to-r from-emerald-400 to-cyan-400 rounded-full transition-all duration-500" style="width: 0%;"></div>
+                    </div>
+                </div>
+
+                <!-- Right: Coins (Shop) & Sound Toggle -->
+                <div class="flex items-center gap-1.5">
+                    <button id="btn-open-shop" type="button" title="Power-Up Shop"
+                            class="flex items-center gap-1 bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/35 rounded-full px-2.5 py-1 text-xs font-bold text-amber-300 transition active:scale-95 cursor-pointer">
+                        <span>🪙</span>
+                        <span id="hud-coins" class="font-mono-code">0</span>
+                    </button>
+                    <button id="btn-sound" type="button" title="Toggle Sound"
+                            class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 flex items-center justify-center text-xs transition active:scale-95 cursor-pointer">
+                        🔊
+                    </button>
+                </div>
+            </div>
+
+            <!-- Active Power-ups Strip (Hidden when none active) -->
+            <div id="active-buffs-bar" class="hidden items-center gap-1.5 mb-2 text-[10px] font-bold">
+                <span id="buff-shield" class="hidden px-2 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-400/40 text-cyan-300">🛡️ Shield Active</span>
+                <span id="buff-2x" class="hidden px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300">⚡ 2x XP (<span id="buff-2x-count">0</span>)</span>
+                <span id="buff-5050" class="hidden px-2 py-0.5 rounded-full bg-fuchsia-500/20 border border-fuchsia-400/40 text-fuchsia-300">✂️ 50-50 (<span id="buff-5050-count">0</span>)</span>
+            </div>
+
+            <!-- Row 2: Subject Tabs -->
+            <div id="subject-tabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                <!-- Tabs injected by JS -->
+            </div>
+        </header>
+
+        <!-- MILESTONE CELEBRATION BANNER -->
+        <div id="milestone-banner" class="pointer-events-none absolute top-28 left-1/2 -translate-x-1/2 z-40 hidden">
+            <div class="px-5 py-2 rounded-2xl bg-gradient-to-r from-orange-500 via-rose-500 to-violet-600 text-white font-extrabold text-sm tracking-wide shadow-[0_0_30px_rgba(244,63,94,0.7)] border border-white/30 whitespace-nowrap animate-pop">
+                <span id="milestone-text">UNSTOPPABLE! 5x COMBO 🔥</span>
+            </div>
+        </div>
+
+        <!-- TOAST NOTIFICATION -->
+        <div id="toast-box" class="pointer-events-none absolute bottom-6 left-1/2 -translate-x-1/2 z-50 hidden">
+            <div id="toast-text" class="px-4 py-2 rounded-xl bg-slate-900/95 border border-white/20 text-white text-xs font-semibold shadow-2xl backdrop-blur-md whitespace-nowrap">
+                Saved!
+            </div>
+        </div>
+
+        <!-- VERTICAL SWIPE FEED -->
+        <main id="feed-container" class="w-full h-full overflow-y-scroll no-scrollbar">
+            <!-- Cards dynamically injected here -->
+        </main>
+
+        <!-- POWER-UP SHOP DRAWER MODAL -->
+        <div id="shop-modal" class="hidden absolute inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
+            <div class="w-full bg-slate-900 border border-white/15 rounded-3xl p-5 shadow-2xl animate-pop">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h2 class="text-lg font-extrabold text-white flex items-center gap-2">⚡ Power-Up Shop</h2>
+                        <p class="text-xs text-slate-400">Spend coins earned from streaks &amp; right answers</p>
+                    </div>
+                    <button id="btn-close-shop" type="button" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-300 cursor-pointer">✕</button>
+                </div>
+
+                <div class="flex items-center justify-between bg-amber-500/10 border border-amber-400/25 rounded-2xl px-4 py-2.5 mb-4">
+                    <span class="text-xs font-semibold text-amber-200">Your Balance</span>
+                    <span class="text-base font-extrabold text-amber-300 font-mono-code">🪙 <span id="shop-coins">0</span></span>
+                </div>
+
+                <div class="space-y-2.5">
+                    <!-- Streak Shield -->
+                    <div class="flex items-center justify-between bg-slate-800/80 border border-white/10 rounded-2xl p-3">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-cyan-500/20 border border-cyan-400/30 flex items-center justify-center text-xl">🛡️</div>
+                            <div>
+                                <div class="text-sm font-bold text-white">Streak Shield</div>
+                                <div class="text-[11px] text-slate-400">Protects combo from 1 wrong answer</div>
+                            </div>
+                        </div>
+                        <button onclick="buyPowerUp('shield', 40)" type="button" class="px-3 py-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs cursor-pointer active:scale-95 transition">
+                            🪙 40
+                        </button>
+                    </div>
+
+                    <!-- 2x XP Boost -->
+                    <div class="flex items-center justify-between bg-slate-800/80 border border-white/10 rounded-2xl p-3">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/30 flex items-center justify-center text-xl">⚡</div>
+                            <div>
+                                <div class="text-sm font-bold text-white">2x XP Boost</div>
+                                <div class="text-[11px] text-slate-400">Next 5 cards award double XP</div>
+                            </div>
+                        </div>
+                        <button onclick="buyPowerUp('doubleXp', 50)" type="button" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs cursor-pointer active:scale-95 transition">
+                            🪙 50
+                        </button>
+                    </div>
+
+                    <!-- 50-50 Eliminator -->
+                    <div class="flex items-center justify-between bg-slate-800/80 border border-white/10 rounded-2xl p-3">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-fuchsia-500/20 border border-fuchsia-400/30 flex items-center justify-center text-xl">✂️</div>
+                            <div>
+                                <div class="text-sm font-bold text-white">50-50 Eliminator</div>
+                                <div class="text-[11px] text-slate-400">Removes 2 wrong MCQ options on demand</div>
+                            </div>
+                        </div>
+                        <button onclick="buyPowerUp('fifty', 35)" type="button" class="px-3 py-1.5 rounded-xl bg-fuchsia-500 hover:bg-fuchsia-400 text-white font-extrabold text-xs cursor-pointer active:scale-95 transition">
+                            🪙 35
+                        </button>
+                    </div>
+                </div>
+
+                <!-- XP & Stats Footer -->
+                <div class="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-xs text-slate-400">
+                    <span>Best Streak: <strong id="shop-best-streak" class="text-orange-300 font-mono-code">0</strong> 🔥</span>
+                    <span>Total XP: <strong id="shop-total-xp" class="text-violet-300 font-mono-code">0</strong></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- CUSTOM PASTE BOX MODAL ("+ Add Notes") -->
+        <div id="notes-modal" class="hidden absolute inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
+            <div class="w-full max-h-[90%] overflow-y-auto no-scrollbar bg-slate-900 border border-white/15 rounded-3xl p-5 shadow-2xl animate-pop">
+                <div class="flex items-center justify-between mb-3">
+                    <div>
+                        <h2 class="text-lg font-extrabold text-white flex items-center gap-2">📝 Add Custom Notes</h2>
+                        <p class="text-xs text-slate-400">Turn your own Class 10th notes into swipeable cards</p>
+                    </div>
+                    <button id="btn-close-notes" type="button" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-300 cursor-pointer">✕</button>
+                </div>
+
+                <!-- Subject Picker -->
+                <div class="mb-3">
+                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Tag Subject</label>
+                    <select id="custom-subject-select" class="w-full bg-slate-800 border border-white/15 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-fuchsia-400">
+                        <option value="Custom">My Notes (Custom)</option>
+                        <option value="Maths">Maths</option>
+                        <option value="Science">Science</option>
+                        <option value="SST">SST (Social Science)</option>
+                        <option value="English">English</option>
+                    </select>
+                </div>
+
+                <!-- Format Guide -->
+                <div class="bg-slate-800/70 border border-white/10 rounded-xl p-2.5 mb-3 text-[11px] text-slate-300 space-y-1">
+                    <div class="font-bold text-fuchsia-300">3 Effortless Formats (one per line):</div>
+                    <div><span class="font-mono-code text-white">Q? | Correct | Wrong1 | Wrong2 | Wrong3</span> &rarr; MCQ</div>
+                    <div><span class="font-mono-code text-white">Term :: Explanation / Formula</span> &rarr; Flashcard</div>
+                    <div><span class="font-mono-code text-white">Any plain line or bullet</span> &rarr; Quick Revision Card</div>
+                </div>
+
+                <!-- Textarea -->
+                <textarea id="custom-notes-input" rows="5"
+                    class="w-full bg-slate-950/90 border border-white/15 rounded-2xl p-3 text-xs text-white font-mono-code placeholder:text-slate-500 focus:outline-none focus:border-fuchsia-400 mb-3"
+                    placeholder="Value of sin 90°? | 1 | 0 | 1/2 | √3/2&#10;Ohm's Law :: V = I × R (at constant temperature)&#10;Dandi March started on 12 March 1930 from Sabarmati Ashram."></textarea>
+
+                <div class="flex items-center gap-2">
+                    <button id="btn-add-notes" type="button" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-fuchsia-500 to-amber-500 hover:brightness-110 text-white font-extrabold text-sm shadow-lg cursor-pointer active:scale-95 transition">
+                        Add to Feed ✨
+                    </button>
+                    <button id="btn-clear-notes" type="button" class="px-3.5 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-rose-300 font-bold text-xs cursor-pointer active:scale-95 transition">
+                        Clear (<span id="custom-count-label">0</span>)
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- FAKE LEADERBOARD MODAL (🏆) -->
+        <div id="leaderboard-modal" class="hidden absolute inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
+            <div class="w-full max-h-[88%] flex flex-col bg-slate-900 border border-white/15 rounded-3xl p-5 shadow-2xl animate-pop">
+                <div class="flex items-center justify-between mb-3 shrink-0">
+                    <div>
+                        <h2 class="text-lg font-extrabold text-white flex items-center gap-2">🏆 Class 10th Board Toppers</h2>
+                        <p class="text-xs text-slate-400">Live simulated rankings — grind XP to overtake!</p>
+                    </div>
+                    <button id="btn-close-leaderboard" type="button" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-300 cursor-pointer">✕</button>
+                </div>
+
+                <!-- Tabs: All India / Today's Grind -->
+                <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-slate-950/80 border border-white/10 mb-3 shrink-0">
+                    <button id="lb-tab-all" type="button" onclick="switchLeaderboardTab('all')"
+                            class="py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer bg-violet-600 text-white">
+                        🇮🇳 All India
+                    </button>
+                    <button id="lb-tab-today" type="button" onclick="switchLeaderboardTab('today')"
+                            class="py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer text-slate-400 hover:text-white">
+                        🔥 Today's Grind
+                    </button>
+                </div>
+
+                <!-- Next Rank Overtake Banner -->
+                <div id="lb-overtake-banner" class="mb-3 px-3.5 py-2 rounded-2xl bg-violet-500/15 border border-violet-400/30 text-xs text-violet-200 font-semibold flex items-center justify-between shrink-0">
+                    <span id="lb-overtake-text">Keep grinding to climb the board!</span>
+                    <span id="lb-my-rank-pill" class="font-mono-code font-extrabold text-amber-300">#13</span>
+                </div>
+
+                <!-- Scrollable Leaderboard Rows -->
+                <div id="leaderboard-list" class="flex-1 overflow-y-auto no-scrollbar space-y-2 pr-0.5">
+                    <!-- Rows injected by JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- WHO USED IT? (USAGE & TIME LOG MODAL 👥) -->
+        <div id="usage-modal" class="hidden absolute inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
+            <div class="w-full max-h-[90%] flex flex-col bg-slate-900 border border-white/15 rounded-3xl p-5 shadow-2xl animate-pop">
+                <div class="flex items-center justify-between mb-3 shrink-0">
+                    <div>
+                        <h2 class="text-lg font-extrabold text-white flex items-center gap-2">👥 Who Used It?</h2>
+                        <p class="text-xs text-slate-400">Device usage &amp; exact active study time log</p>
+                    </div>
+                    <button id="btn-close-usage" type="button" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-300 cursor-pointer">✕</button>
+                </div>
+
+                <!-- Summary Stats -->
+                <div class="grid grid-cols-3 gap-2 mb-3 shrink-0">
+                    <div class="bg-slate-800/80 border border-white/10 rounded-2xl p-2.5 text-center">
+                        <div class="text-[10px] font-bold uppercase text-slate-400">Users</div>
+                        <div id="usage-total-users" class="text-base font-extrabold text-cyan-300 font-mono-code">0</div>
+                    </div>
+                    <div class="bg-slate-800/80 border border-white/10 rounded-2xl p-2.5 text-center">
+                        <div class="text-[10px] font-bold uppercase text-slate-400">Combined</div>
+                        <div id="usage-total-time" class="text-xs sm:text-sm font-extrabold text-emerald-300 font-mono-code mt-0.5">0s</div>
+                    </div>
+                    <div class="bg-slate-800/80 border border-white/10 rounded-2xl p-2.5 text-center">
+                        <div class="text-[10px] font-bold uppercase text-slate-400">Active</div>
+                        <div id="usage-active-name" class="text-xs font-extrabold text-violet-300 truncate mt-0.5">-</div>
+                    </div>
+                </div>
+
+                <!-- Detailed User List -->
+                <div id="usage-users-list" class="flex-1 overflow-y-auto no-scrollbar space-y-2.5 mb-3">
+                    <!-- User cards injected by JS -->
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="grid grid-cols-2 gap-2 shrink-0">
+                    <button id="btn-switch-user" type="button" onclick="openProfileModal(true)"
+                            class="py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-extrabold text-xs cursor-pointer active:scale-95 transition">
+                        🔄 Switch / Add User
+                    </button>
+                    <button id="btn-copy-report" type="button" onclick="copyUsageReport()"
+                            class="py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/35 text-emerald-300 font-extrabold text-xs cursor-pointer active:scale-95 transition">
+                        📋 Copy Usage Report
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- WHO'S STUDYING? (FIRST LAUNCH / SWITCH USER MODAL) -->
+        <div id="profile-modal" class="hidden absolute inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
+            <div class="w-full bg-slate-900 border border-white/15 rounded-3xl p-5 shadow-2xl animate-pop">
+                <div class="flex items-center justify-between mb-3">
+                    <div>
+                        <h2 class="text-xl font-extrabold text-white">👋 Who's Studying?</h2>
+                        <p class="text-xs text-slate-400">Track your own XP, rank, and study time on this device</p>
+                    </div>
+                    <button id="btn-close-profile" type="button" class="hidden w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-300 cursor-pointer">✕</button>
+                </div>
+
+                <!-- Quick-Switch Existing Users -->
+                <div id="existing-users-wrap" class="hidden mb-4">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Quick Switch</div>
+                    <div id="existing-users-chips" class="flex flex-wrap gap-2"></div>
+                </div>
+
+                <!-- New User Form -->
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Your Name</label>
+                        <input id="profile-name-input" type="text" maxlength="24" placeholder="e.g., Aarav, Priya, Rahul..."
+                               class="w-full bg-slate-950 border border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-violet-400">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Board Tag</label>
+                        <div class="grid grid-cols-3 gap-2" id="board-picker">
+                            <button type="button" data-board="CBSE" onclick="selectBoardTag('CBSE')"
+                                    class="board-opt py-2 rounded-xl text-xs font-extrabold border border-violet-400 bg-violet-600 text-white cursor-pointer">CBSE</button>
+                            <button type="button" data-board="UP Board" onclick="selectBoardTag('UP Board')"
+                                    class="board-opt py-2 rounded-xl text-xs font-extrabold border border-white/15 bg-slate-800 text-slate-300 cursor-pointer">UP Board</button>
+                            <button type="button" data-board="Other" onclick="selectBoardTag('Other')"
+                                    class="board-opt py-2 rounded-xl text-xs font-extrabold border border-white/15 bg-slate-800 text-slate-300 cursor-pointer">Other</button>
+                        </div>
+                    </div>
+                    <button id="btn-start-studying" type="button" onclick="confirmUserProfile()"
+                            class="w-full py-3 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:brightness-110 text-white font-extrabold text-sm shadow-lg cursor-pointer active:scale-95 transition">
+                        Start Studying 🚀
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * StudyTok: Class 10th Board Edition
+         * Single-file vertical swipe study app with 42 NCERT/Board-aligned cards,
+         * Web Audio API sound effects, canvas confetti, power-ups, and custom notes parser.
+         */
+
+        // ==========================================
+        // 1. SUBJECT THEMES
+        // ==========================================
+        const THEMES = {
+            All:     { label: 'All',      glow: '#7c3aed', grad: 'from-violet-600 via-indigo-600 to-slate-950', badge: 'bg-violet-500/20 text-violet-300 border-violet-400/40', tabActive: 'bg-violet-600 text-white border-violet-400' },
+            Maths:   { label: 'Maths',    glow: '#06b6d4', grad: 'from-cyan-600 via-blue-700 to-slate-950',     badge: 'bg-cyan-500/20 text-cyan-300 border-cyan-400/40',       tabActive: 'bg-cyan-600 text-white border-cyan-400' },
+            Science: { label: 'Science',  glow: '#10b981', grad: 'from-emerald-600 via-teal-700 to-slate-950',  badge: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40', tabActive: 'bg-emerald-600 text-white border-emerald-400' },
+            SST:     { label: 'SST',      glow: '#f59e0b', grad: 'from-amber-600 via-orange-700 to-slate-950',  badge: 'bg-amber-500/20 text-amber-300 border-amber-400/40',    tabActive: 'bg-amber-600 text-white border-amber-400' },
+            English: { label: 'English',  glow: '#f43f5e', grad: 'from-rose-600 via-pink-700 to-slate-950',     badge: 'bg-rose-500/20 text-rose-300 border-rose-400/40',       tabActive: 'bg-rose-600 text-white border-rose-400' },
+            Custom:  { label: 'My Notes', glow: '#d946ef', grad: 'from-fuchsia-600 via-amber-600 to-slate-950', badge: 'bg-fuchsia-500/20 text-fuchsia-300 border-fuchsia-400/40', tabActive: 'bg-fuchsia-600 text-white border-fuchsia-400' },
+            Saved:   { label: '❤️ Saved', glow: '#ec4899', grad: 'from-pink-600 via-rose-700 to-slate-950',     badge: 'bg-pink-500/20 text-pink-300 border-pink-400/40',       tabActive: 'bg-pink-600 text-white border-pink-400' }
+        };
+
+        // ==========================================
+        // 2. BUILT-IN CLASS 10TH BOARD BANK (42 CARDS)
+        // ==========================================
+        const BUILTIN_CARDS = [
+            // --- MATHS (11 Cards) ---
+            {
+                id: 'm1', type: 'mcq', subject: 'Maths', chapter: 'Trigonometry', tag: '1-Mark Board MCQ',
+                q: 'What is the exact value of (sin 30° + cos 60°) × tan 45°?',
+                options: ['1', '0', '1/2', '√3'], answer: 0,
+                tip: 'sin 30° = 1/2, cos 60° = 1/2, and tan 45° = 1. So (1/2 + 1/2) × 1 = 1.'
+            },
+            {
+                id: 'm2', type: 'mcq', subject: 'Maths', chapter: 'Trigonometry', tag: '1-Mark Board MCQ',
+                q: 'Evaluate: 9 sec²A − 9 tan²A = ?',
+                options: ['9', '1', '0', '8'], answer: 0,
+                tip: 'Using the identity sec²A − tan²A = 1, factoring out 9 gives 9(1) = 9.'
+            },
+            {
+                id: 'm3', type: 'flash', subject: 'Maths', chapter: 'Quadratic Equations', tag: 'Formula Flash',
+                front: 'Discriminant (D) of ax² + bx + c = 0 & Nature of Roots',
+                back: 'D = b² − 4ac\n• D > 0 → Two distinct real roots\n• D = 0 → Two equal real roots\n• D < 0 → No real roots',
+                tip: 'Most 2-mark board questions ask for the value of k when roots are equal (set D = 0).'
+            },
+            {
+                id: 'm4', type: 'mcq', subject: 'Maths', chapter: 'Arithmetic Progressions', tag: '1-Mark Board MCQ',
+                q: 'Find the 10th term of the AP: 2, 7, 12, ...',
+                options: ['47', '42', '52', '45'], answer: 0,
+                tip: 'Use aₙ = a + (n − 1)d. Here a = 2, d = 5, n = 10 → 2 + 9(5) = 47.'
+            },
+            {
+                id: 'm5', type: 'mcq', subject: 'Maths', chapter: 'Coordinate Geometry', tag: '1-Mark Board MCQ',
+                q: 'What is the distance of the point P(3, −4) from the origin (0, 0)?',
+                options: ['5 units', '7 units', '1 unit', '25 units'], answer: 0,
+                tip: 'Distance from origin = √(x² + y²) = √(3² + (−4)²) = √(9 + 16) = 5.'
+            },
+            {
+                id: 'm6', type: 'flash', subject: 'Maths', chapter: 'Coordinate Geometry', tag: 'Formula Flash',
+                front: 'Section Formula (Internal Division in ratio m₁ : m₂)',
+                back: 'P(x, y) = ( (m₁x₂ + m₂x₁)/(m₁ + m₂) , (m₁y₂ + m₂y₁)/(m₁ + m₂) )',
+                tip: 'For midpoint, m₁ = m₂ = 1, so simply average the coordinates: ((x₁+x₂)/2, (y₁+y₂)/2).'
+            },
+            {
+                id: 'm7', type: 'mcq', subject: 'Maths', chapter: 'Surface Areas & Volumes', tag: '1-Mark Board MCQ',
+                q: 'If the radius of a sphere is doubled, its surface area becomes how many times?',
+                options: ['4 times', '2 times', '8 times', '6 times'], answer: 0,
+                tip: 'Surface area of a sphere = 4πr². Replacing r with 2r gives 4π(2r)² = 4 × (4πr²).'
+            },
+            {
+                id: 'm8', type: 'flash', subject: 'Maths', chapter: 'Surface Areas & Volumes', tag: 'Formula Flash',
+                front: 'Curved Surface Area (CSA) & Volume of a Right Circular Cone',
+                back: 'CSA = πrl  (where slant height l = √(r² + h²))\nVolume = (1/3)πr²h',
+                tip: 'Remember: A cone holds exactly 1/3rd the volume of a cylinder with the same r and h.'
+            },
+            {
+                id: 'm9', type: 'mcq', subject: 'Maths', chapter: 'Circles', tag: '1-Mark Board MCQ',
+                q: 'How many tangents can be drawn to a circle from a point lying OUTSIDE the circle?',
+                options: ['2', '1', 'Infinite', '0'], answer: 0,
+                tip: 'Exactly 2 tangents can be drawn from an external point, and their lengths are always equal!'
+            },
+            {
+                id: 'm10', type: 'mcq', subject: 'Maths', chapter: 'Probability', tag: '1-Mark Board MCQ',
+                q: 'Which of the following CANNOT be the probability of an event?',
+                options: ['−0.5', '2/3', '15%', '0.7'], answer: 0,
+                tip: 'Probability always lies between 0 and 1 inclusive (0 ≤ P(E) ≤ 1). It can never be negative.'
+            },
+            {
+                id: 'm11', type: 'mcq', subject: 'Maths', chapter: 'Arithmetic Progressions', tag: '1-Mark Board MCQ',
+                q: 'What is the sum of the first 10 natural numbers (1 + 2 + ... + 10)?',
+                options: ['55', '50', '45', '65'], answer: 0,
+                tip: 'Sum of first n natural numbers = n(n + 1)/2 = 10 × 11 / 2 = 55.'
+            },
+
+            // --- SCIENCE (11 Cards) ---
+            {
+                id: 's1', type: 'mcq', subject: 'Science', chapter: 'Electricity', tag: '1-Mark Board MCQ',
+                q: 'According to Ohm\'s Law, if resistance is kept constant and voltage is doubled, the current:',
+                options: ['Doubles', 'Halves', 'Becomes 4 times', 'Stays the same'], answer: 0,
+                tip: 'V = I × R → I = V / R. Current is directly proportional to potential difference V.'
+            },
+            {
+                id: 's2', type: 'flash', subject: 'Science', chapter: 'Electricity', tag: 'Formula Flash',
+                front: '3 Key Formulas for Electric Power (P) & SI Unit',
+                back: 'P = V × I  =  I²R  =  V² / R\nSI Unit: Watt (W) | Commercial Energy Unit: 1 kWh = 3.6 × 10⁶ J',
+                tip: 'Use P = V²/R when voltage is constant (parallel) and P = I²R when current is constant (series).'
+            },
+            {
+                id: 's3', type: 'mcq', subject: 'Science', chapter: 'Light: Reflection & Refraction', tag: '1-Mark Board MCQ',
+                q: 'Which mirror is used by dentists to see an enlarged, erect image of teeth?',
+                options: ['Concave mirror', 'Convex mirror', 'Plane mirror', 'Biconvex lens'], answer: 0,
+                tip: 'When an object is placed between the pole (P) and focus (F) of a concave mirror, it forms a virtual, erect, and magnified image.'
+            },
+            {
+                id: 's4', type: 'flash', subject: 'Science', chapter: 'Light: Reflection & Refraction', tag: 'Formula Flash',
+                front: 'Mirror Formula vs Lens Formula (Watch the Sign!)',
+                back: 'Mirror: 1/f = 1/v + 1/u  |  m = −v/u\nLens:   1/f = 1/v − 1/u  |  m = +v/u',
+                tip: 'Board exam trap: Power of a lens P = 1/f(in metres). Convex lens has +P, Concave lens has −P.'
+            },
+            {
+                id: 's5', type: 'mcq', subject: 'Science', chapter: 'Chemical Reactions', tag: '1-Mark Board MCQ',
+                q: 'In the reaction Fe + CuSO₄ → FeSO₄ + Cu, which type of reaction is occurring?',
+                options: ['Displacement reaction', 'Combination reaction', 'Decomposition reaction', 'Double displacement'], answer: 0,
+                tip: 'Iron (Fe) is more reactive than Copper (Cu), so it displaces Cu from copper sulphate, turning the blue solution pale green.'
+            },
+            {
+                id: 's6', type: 'flash', subject: 'Science', chapter: 'Acids, Bases & Salts', tag: 'Formula Flash',
+                front: 'Must-Know Salt Formulas: Baking Soda & Plaster of Paris',
+                back: 'Baking Soda: NaHCO₃ (Sodium hydrogen carbonate)\nPlaster of Paris (POP): CaSO₄ · ½H₂O',
+                tip: 'Mixing POP with water forms hard Gypsum (CaSO₄ · 2H₂O).'
+            },
+            {
+                id: 's7', type: 'mcq', subject: 'Science', chapter: 'Acids, Bases & Salts', tag: '1-Mark Board MCQ',
+                q: 'A solution turns red litmus paper blue. Its pH is most likely to be:',
+                options: ['10', '1', '4', '5'], answer: 0,
+                tip: 'Bases turn red litmus blue and have a pH greater than 7.'
+            },
+            {
+                id: 's8', type: 'mcq', subject: 'Science', chapter: 'Metals & Non-Metals', tag: '1-Mark Board MCQ',
+                q: 'Which metal is liquid at room temperature?',
+                options: ['Mercury', 'Gallium', 'Sodium', 'Bromine'], answer: 0,
+                tip: 'Mercury (Hg) is the only metal liquid at room temp. (Bromine is a liquid NON-metal!)'
+            },
+            {
+                id: 's9', type: 'mcq', subject: 'Science', chapter: 'Carbon & Its Compounds', tag: '1-Mark Board MCQ',
+                q: 'Two consecutive members of a homologous series differ by which group?',
+                options: ['−CH₂− (14 u)', '−CH₃ (15 u)', '−C₂H₄− (28 u)', '−OH (17 u)'], answer: 0,
+                tip: 'Every successive member in alkanes, alkenes, or alkynes differs by one −CH₂− unit (molecular mass 14 u).'
+            },
+            {
+                id: 's10', type: 'mcq', subject: 'Science', chapter: 'Life Processes', tag: '1-Mark Board MCQ',
+                q: 'What is the basic structural and functional filtration unit of the human kidney?',
+                options: ['Nephron', 'Neuron', 'Alveoli', 'Villi'], answer: 0,
+                tip: 'Nephrons filter nitrogenous waste (urea) from blood. Don\'t confuse Nephron (kidney) with Neuron (nervous system)!'
+            },
+            {
+                id: 's11', type: 'mcq', subject: 'Science', chapter: 'Heredity', tag: '1-Mark Board MCQ',
+                q: 'In Mendel\'s monohybrid cross (Tt × Tt), what is the F₂ phenotypic ratio?',
+                options: ['3 : 1', '1 : 2 : 1', '9 : 3 : 3 : 1', '2 : 1'], answer: 0,
+                tip: 'Phenotypic ratio (Tall : Dwarf) = 3 : 1. Genotypic ratio (TT : Tt : tt) = 1 : 2 : 1.'
+            },
+
+            // --- SST (10 Cards) ---
+            {
+                id: 'sst1', type: 'mcq', subject: 'SST', chapter: 'Nationalism in Europe', tag: '1-Mark Board MCQ',
+                q: 'Who was the chief architect of the unification of Germany?',
+                options: ['Otto von Bismarck', 'Giuseppe Mazzini', 'Count Cavour', 'Napoleon Bonaparte'], answer: 0,
+                tip: 'Prussian Chief Minister Otto von Bismarck led German unification with his "Blood and Iron" policy (completed in 1871).'
+            },
+            {
+                id: 'sst2', type: 'mcq', subject: 'SST', chapter: 'Nationalism in India', tag: '1-Mark Board MCQ',
+                q: 'Mahatma Gandhi started the famous Dandi March (Salt Satyagraha) on:',
+                options: ['12 March 1930', '13 April 1919', '26 January 1930', '8 August 1942'], answer: 0,
+                tip: 'Gandhi walked 240 miles from Sabarmati Ashram to Dandi with 78 volunteers and broke the salt law on 6 April 1930.'
+            },
+            {
+                id: 'sst3', type: 'flash', subject: 'SST', chapter: 'Nationalism in India', tag: 'Date Flash',
+                front: 'Poona Pact (September 1932) — Signed Between Whom?',
+                back: 'Mahatma Gandhi & Dr. B.R. Ambedkar\nOutcome: Reserved seats for Depressed Classes in provincial & central councils, voted by general electorate.',
+                tip: 'Also remember: Chauri Chaura incident (Feb 1922) led Gandhi to call off the Non-Cooperation Movement.'
+            },
+            {
+                id: 'sst4', type: 'mcq', subject: 'SST', chapter: 'Resources & Development', tag: '1-Mark Board MCQ',
+                q: 'Which soil is also known as "Regur Soil" and is ideal for growing cotton?',
+                options: ['Black Soil', 'Alluvial Soil', 'Laterite Soil', 'Red Soil'], answer: 0,
+                tip: 'Black soil (Regur) is rich in clay and holds moisture well—found widely in the Deccan Trap (Maharashtra, Gujarat, MP).'
+            },
+            {
+                id: 'sst5', type: 'flash', subject: 'SST', chapter: 'Agriculture', tag: 'Concept Flash',
+                front: 'Kharif vs Rabi Crops (Season & Examples)',
+                back: 'Kharif (Monsoon: Jun–Oct): Rice (Paddy), Maize, Cotton, Jute\nRabi (Winter: Oct–Apr): Wheat, Barley, Peas, Gram, Mustard',
+                tip: 'Trick: "Rabi" sounds like "Raja" wearing a winter coat → Winter crops like Wheat!'
+            },
+            {
+                id: 'sst6', type: 'mcq', subject: 'SST', chapter: 'Power Sharing', tag: '1-Mark Board MCQ',
+                q: 'In Sri Lanka, the 1956 Act recognized which language as the ONLY official language?',
+                options: ['Sinhala', 'Tamil', 'English', 'Dutch'], answer: 0,
+                tip: 'This policy of majoritarianism alienated Sri Lankan Tamils and led to a long civil war—unlike Belgium\'s accommodation model.'
+            },
+            {
+                id: 'sst7', type: 'mcq', subject: 'SST', chapter: 'Federalism', tag: '1-Mark Board MCQ',
+                q: 'Which of the following subjects falls under the Concurrent List in India?',
+                options: ['Education & Forests', 'Defence & Banking', 'Police & Agriculture', 'Foreign Affairs'], answer: 0,
+                tip: 'Both Union and State governments can make laws on Concurrent List subjects (Education, Forests, Marriage, Trade Unions).'
+            },
+            {
+                id: 'sst8', type: 'mcq', subject: 'SST', chapter: 'Sectors of Indian Economy', tag: '1-Mark Board MCQ',
+                q: 'Banking, transport, and IT services belong to which sector of the economy?',
+                options: ['Tertiary Sector', 'Primary Sector', 'Secondary Sector', 'Unorganised Sector'], answer: 0,
+                tip: 'Primary = extraction (farming/mining), Secondary = manufacturing, Tertiary = services.'
+            },
+            {
+                id: 'sst9', type: 'mcq', subject: 'SST', chapter: 'Money & Credit', tag: '1-Mark Board MCQ',
+                q: 'Who issues currency notes on behalf of the Central Government in India?',
+                options: ['Reserve Bank of India (RBI)', 'State Bank of India (SBI)', 'Ministry of Finance', 'NITI Aayog'], answer: 0,
+                tip: 'RBI issues all currency notes (except ₹1 note/coins) and supervises formal credit institutions like banks.'
+            },
+            {
+                id: 'sst10', type: 'flash', subject: 'SST', chapter: 'Money & Credit', tag: 'Concept Flash',
+                front: 'What are Self-Help Groups (SHGs)?',
+                back: 'Small groups of 15–20 rural poor (mostly women) who pool savings and give low-interest loans WITHOUT collateral.',
+                tip: 'SHGs help rural borrowers escape the debt trap of informal moneylenders.'
+            },
+
+            // --- ENGLISH (10 Cards) ---
+            {
+                id: 'e1', type: 'mcq', subject: 'English', chapter: 'Subject-Verb Agreement', tag: '1-Mark Grammar',
+                q: 'Choose the correct verb: "Neither the teacher nor the students ___ present today."',
+                options: ['were', 'was', 'is', 'has been'], answer: 0,
+                tip: 'With "neither...nor", the verb agrees with the subject closest to it ("students" = plural → were).'
+            },
+            {
+                id: 'e2', type: 'mcq', subject: 'English', chapter: 'Reported Speech', tag: '1-Mark Grammar',
+                q: 'Convert to Indirect Speech: He said, "I am studying for my boards."',
+                options: [
+                    'He said that he was studying for his boards.',
+                    'He said that he is studying for his boards.',
+                    'He said that I was studying for my boards.',
+                    'He told that he had studied for his boards.'
+                ], answer: 0,
+                tip: 'Present Continuous ("am studying") shifts to Past Continuous ("was studying") when the reporting verb is in past tense.'
+            },
+            {
+                id: 'e3', type: 'mcq', subject: 'English', chapter: 'Modals', tag: '1-Mark Grammar',
+                q: 'Fill in the blank: "You ___ wear a seatbelt while driving; it is the law."',
+                options: ['must', 'might', 'could', 'may'], answer: 0,
+                tip: '"Must" expresses strong obligation, rules, or laws.'
+            },
+            {
+                id: 'e4', type: 'mcq', subject: 'English', chapter: 'Determiners', tag: '1-Mark Grammar',
+                q: 'Choose the right determiner: "There is ___ milk left in the jug, enough for one cup of tea."',
+                options: ['a little', 'little', 'a few', 'many'], answer: 0,
+                tip: '"Milk" is uncountable. "A little" means a small positive amount (enough), whereas "little" means almost none.'
+            },
+            {
+                id: 'e5', type: 'flash', subject: 'English', chapter: 'Poetic Devices', tag: 'Device Flash',
+                front: 'Alliteration vs Enjambment vs Oxymoron',
+                back: '• Alliteration: Repeated starting consonant sound ("Saved some part")\n• Enjambment: Sentence continues to next line with no punctuation\n• Oxymoron: Opposite words side-by-side ("quiet rage")',
+                tip: 'In "A Tiger in the Zoo", "quiet rage" is a classic Board Exam Oxymoron!'
+            },
+            {
+                id: 'e6', type: 'mcq', subject: 'English', chapter: 'First Flight: A Letter to God', tag: '1-Mark Literature',
+                q: 'Why did Lencho call the post office employees "a bunch of crooks"?',
+                options: [
+                    'He thought they stole 30 pesos from the 100 he asked God for.',
+                    'They refused to post his letter to God.',
+                    'They laughed at his handwriting.',
+                    'They charged him extra money for the stamp.'
+                ], answer: 0,
+                tip: 'Irony! The postmaster actually collected 70 pesos out of kindness, yet Lencho suspected them of stealing the rest.'
+            },
+            {
+                id: 'e7', type: 'mcq', subject: 'English', chapter: 'First Flight: Nelson Mandela', tag: '1-Mark Literature',
+                q: 'According to Nelson Mandela, what is true "courage"?',
+                options: [
+                    'Triumph over fear, not the absence of fear',
+                    'Never feeling afraid in battle',
+                    'Having weapons to fight oppression',
+                    'Ignoring danger completely'
+                ], answer: 0,
+                tip: 'Mandela learned that the brave man is not he who does not feel afraid, but he who conquers that fear.'
+            },
+            {
+                id: 'e8', type: 'mcq', subject: 'English', chapter: 'First Flight: Anne Frank', tag: '1-Mark Literature',
+                q: 'Why did Anne Frank say "Paper has more patience than people"?',
+                options: [
+                    'She could confide her deepest thoughts in her diary without being judged.',
+                    'She loved writing long essays for Mr. Keesing.',
+                    'People in her class never spoke to her.',
+                    'She wanted to become a famous journalist.'
+                ], answer: 0,
+                tip: 'Anne felt she had no true confidant, so she named her diary "Kitty" and treated it as her best friend.'
+            },
+            {
+                id: 'e9', type: 'mcq', subject: 'English', chapter: 'First Flight: Amanda!', tag: '1-Mark Literature',
+                q: 'In the poem "Amanda!", why does Amanda imagine herself as Rapunzel or a mermaid?',
+                options: [
+                    'She craves freedom and peace away from constant nagging.',
+                    'She wants to live in a castle with a prince.',
+                    'She loves swimming in the ocean.',
+                    'She is preparing for a school play.'
+                ], answer: 0,
+                tip: 'Amanda escapes into daydreams of silence and solitude whenever her parent instructs or scolds her.'
+            },
+            {
+                id: 'e10', type: 'mcq', subject: 'English', chapter: 'Footprints: The Necklace', tag: '1-Mark Literature',
+                q: 'What is the shocking twist at the end of "The Necklace"?',
+                options: [
+                    'The original necklace Matilda lost was actually fake (paste) worth only 500 francs.',
+                    'Mme Forestier had already found the necklace at home.',
+                    'M. Loisel secretly kept the real diamonds.',
+                    'The necklace was stolen by a maid.'
+                ], answer: 0,
+                tip: 'Matilda and her husband spent 10 grueling years repaying 36,000 francs for a fake necklace—a lesson against vanity.'
+            }
+        ];
+
+        // ==========================================
+        // 3. STATE & LOCALSTORAGE PERSISTENCE
+        // ==========================================
+        const STORAGE_KEY = 'studytok_class10_v2';
+
+        let state = {
+            xp: 0,
+            coins: 30,
+            streak: 0,
+            bestStreak: 0,
+            correctCount: 0,
+            answeredCount: 0,
+            soundOn: true,
+            activeSubject: 'All',
+            savedIds: [],
+            missedIds: [],
+            customCards: [],
+            powerups: {
+                shield: 0,
+                doubleXp: 0,
+                fifty: 1 // Start with 1 free 50-50!
+            },
+            activeUserId: null,
+            users: {} // { [userId]: { id, name, board, totalSeconds, sessions, xp, cardsSolved, lastActive } }
+        };
+
+        let currentSessionSeconds = 0;
+        let selectedBoardTag = 'CBSE';
+        let leaderboardTab = 'all';
+
+        // 12 Realistic Simulated Class 10th Indian Students
+        const FAKE_RIVALS = [
+            { id: 'r1',  name: 'Aarav Sharma',    avatar: '🦁', board: 'CBSE',     xp: 2840, todayXp: 420, streak: 19 },
+            { id: 'r2',  name: 'Diya Verma',      avatar: '🦋', board: 'UP Board', xp: 2510, todayXp: 385, streak: 16 },
+            { id: 'r3',  name: 'Rohan Gupta',     avatar: '⚡', board: 'CBSE',     xp: 2190, todayXp: 340, streak: 14 },
+            { id: 'r4',  name: 'Ananya Patel',    avatar: '🌸', board: 'CBSE',     xp: 1875, todayXp: 310, streak: 12 },
+            { id: 'r5',  name: 'Kabir Singh',     avatar: '🔥', board: 'UP Board', xp: 1560, todayXp: 275, streak: 11 },
+            { id: 'r6',  name: 'Meera Nair',      avatar: '🌙', board: 'CBSE',     xp: 1290, todayXp: 230, streak: 9 },
+            { id: 'r7',  name: 'Vivaan Joshi',    avatar: '🚀', board: 'CBSE',     xp: 1020, todayXp: 195, streak: 8 },
+            { id: 'r8',  name: 'Ishita Yadav',    avatar: '⭐', board: 'UP Board', xp: 790,  todayXp: 160, streak: 7 },
+            { id: 'r9',  name: 'Aditya Tiwari',   avatar: '🎯', board: 'UP Board', xp: 580,  todayXp: 125, streak: 5 },
+            { id: 'r10', name: 'Sneha Mishra',    avatar: '💎', board: 'CBSE',     xp: 390,  todayXp: 90,  streak: 4 },
+            { id: 'r11', name: 'Arjun Chauhan',   avatar: '🛡️', board: 'UP Board', xp: 210,  todayXp: 55,  streak: 3 },
+            { id: 'r12', name: 'Priyanshi Dubey', avatar: '📚', board: 'CBSE',     xp: 95,   todayXp: 30,  streak: 2 }
+        ];
+
+        function loadState() {
+            try {
+                // Migrate v1 if present and v2 not yet created
+                const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('studytok_class10_v1');
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    state = {
+                        ...state,
+                        ...parsed,
+                        powerups: { ...state.powerups, ...(parsed.powerups || {}) },
+                        users: parsed.users || {}
+                    };
+                }
+            } catch (e) {}
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {}
+        }
+
+        function getActiveUser() {
+            if (!state.activeUserId || !state.users[state.activeUserId]) return null;
+            return state.users[state.activeUserId];
+        }
+
+        function formatDuration(totalSec) {
+            const s = Math.max(0, Math.floor(totalSec));
+            const h = Math.floor(s / 3600);
+            const m = Math.floor((s % 3600) / 60);
+            const sec = s % 60;
+            if (h > 0) return `${h}h ${m}m ${sec}s`;
+            if (m > 0) return `${m}m ${sec}s`;
+            return `${sec}s`;
+        }
+
+        function formatClock(totalSec) {
+            const s = Math.max(0, Math.floor(totalSec));
+            const m = Math.floor(s / 60);
+            const sec = s % 60;
+            return `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+        }
+
+        function syncActiveUserStats(xpDelta = 0, solvedDelta = 0) {
+            const u = getActiveUser();
+            if (!u) return;
+            u.xp = (u.xp || 0) + xpDelta;
+            u.cardsSolved = (u.cardsSolved || 0) + solvedDelta;
+            u.lastActive = Date.now();
+        }
+
+        // ==========================================
+        // 4. WEB AUDIO API SOUND EFFECTS
+        // ==========================================
+        let audioCtx = null;
+
+        function ensureAudio() {
+            if (!state.soundOn) return null;
+            if (!audioCtx) {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (AC) audioCtx = new AC();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume().catch(() => {});
+            }
+            return audioCtx;
+        }
+
+        function playTone(freq, type, duration, vol = 0.14, delay = 0) {
+            const ctx = ensureAudio();
+            if (!ctx) return;
+            try {
+                const now = ctx.currentTime + delay;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, now);
+                gain.gain.setValueAtTime(vol, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now);
+                osc.stop(now + duration + 0.01);
+            } catch (e) {}
+        }
+
+        function sfxSwipe() {
+            playTone(320, 'sine', 0.06, 0.06);
+        }
+
+        function sfxCorrect(streak = 1) {
+            const boost = Math.min(streak, 10) * 28;
+            playTone(520 + boost, 'triangle', 0.11, 0.14, 0);
+            playTone(680 + boost, 'triangle', 0.16, 0.14, 0.07);
+        }
+
+        function sfxWrong() {
+            playTone(190, 'sawtooth', 0.14, 0.1, 0);
+            playTone(145, 'sawtooth', 0.2, 0.1, 0.09);
+        }
+
+        function sfxMilestone() {
+            [523, 659, 784, 1046].forEach((f, i) => {
+                playTone(f, 'triangle', 0.16, 0.14, i * 0.065);
+            });
+        }
+
+        // ==========================================
+        // 5. CONFETTI & SPARKLE PARTICLE CANVAS
+        // ==========================================
+        const pCanvas = document.getElementById('particle-canvas');
+        const pCtx = pCanvas ? pCanvas.getContext('2d') : null;
+        let particles = [];
+
+        function resizeParticleCanvas() {
+            const shell = document.getElementById('app-shell');
+            if (!pCanvas || !shell) return;
+            pCanvas.width = shell.clientWidth;
+            pCanvas.height = shell.clientHeight;
+        }
+
+        function spawnConfetti(x, y, count = 24) {
+            const colors = ['#34d399', '#38bdf8', '#fbbf24', '#f472b6', '#a78bfa', '#fb7185'];
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 2.2 + Math.random() * 5.2;
+                particles.push({
+                    x,
+                    y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 2.6,
+                    size: 4 + Math.random() * 4,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    life: 1,
+                    decay: 0.018 + Math.random() * 0.016,
+                    rot: Math.random() * Math.PI,
+                    vRot: (Math.random() - 0.5) * 0.25
+                });
+            }
+        }
+
+        function animateParticles() {
+            requestAnimationFrame(animateParticles);
+            if (!pCtx || !pCanvas) return;
+            pCtx.clearRect(0, 0, pCanvas.width, pCanvas.height);
+
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.18;
+                p.rot += p.vRot;
+                p.life -= p.decay;
+
+                if (p.life <= 0) {
+                    particles.splice(i, 1);
+                    continue;
+                }
+
+                pCtx.save();
+                pCtx.globalAlpha = Math.max(0, p.life);
+                pCtx.translate(p.x, p.y);
+                pCtx.rotate(p.rot);
+                pCtx.fillStyle = p.color;
+                pCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+                pCtx.restore();
+            }
+        }
+
+        // ==========================================
+        // 6. FEED BUILDER & CARD RENDERER
+        // ==========================================
+        let cardInstanceCounter = 0;
+        let feedObserver = null;
+
+        function getComboMultiplier(streak) {
+            if (streak >= 10) return 5;
+            if (streak >= 5) return 3;
+            if (streak >= 3) return 2;
+            return 1;
+        }
+
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function getAllCards() {
+            return [...state.customCards, ...BUILTIN_CARDS];
+        }
+
+        function getFilteredCards() {
+            const all = getAllCards();
+            if (state.activeSubject === 'All') return all;
+            if (state.activeSubject === 'Saved') {
+                return all.filter(c => state.savedIds.includes(c.id));
+            }
+            if (state.activeSubject === 'Custom') {
+                return state.customCards;
+            }
+            return all.filter(c => c.subject === state.activeSubject);
+        }
+
+        function buildFeed(resetScroll = true) {
+            const feed = document.getElementById('feed-container');
+            if (!feed) return;
+            if (resetScroll) {
+                feed.innerHTML = '';
+                feed.scrollTop = 0;
+            }
+
+            const pool = getFilteredCards();
+
+            // Empty states for Saved or My Notes
+            if (pool.length === 0) {
+                const isSavedTab = state.activeSubject === 'Saved';
+                const emptyEl = document.createElement('section');
+                emptyEl.className = 'study-card flex flex-col items-center justify-center p-8 text-center bg-gradient-to-b from-slate-900 via-slate-950 to-slate-950';
+                emptyEl.innerHTML = `
+                    <div class="text-5xl mb-4">${isSavedTab ? '❤️' : '📝'}</div>
+                    <h3 class="text-xl font-extrabold text-white mb-2">${isSavedTab ? 'No Saved Cards Yet' : 'No Custom Notes Yet'}</h3>
+                    <p class="text-xs text-slate-400 max-w-xs mb-5 leading-relaxed">
+                        ${isSavedTab
+                            ? 'Tap the heart button on any tricky formula or MCQ to save it here for quick revision.'
+                            : 'Paste your own Class 10th notes, formulas, or PYQs and turn them into a swipeable feed!'}
+                    </p>
+                    <button type="button" onclick="${isSavedTab ? "selectSubject('All')" : 'openNotesModal()'}"
+                            class="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white text-xs font-extrabold shadow-lg cursor-pointer active:scale-95 transition">
+                        ${isSavedTab ? 'Explore All Subjects 🚀' : '＋ Add Custom Notes'}
+                    </button>
+                `;
+                feed.appendChild(emptyEl);
+                updateAmbientGlow(state.activeSubject);
+                return;
+            }
+
+            // Prioritize missed cards first, then shuffle the rest
+            const missed = pool.filter(c => state.missedIds.includes(c.id));
+            const rest = shuffleArray(pool.filter(c => !state.missedIds.includes(c.id)));
+            const batch = [...shuffleArray(missed), ...rest];
+
+            batch.forEach((card) => {
+                feed.appendChild(createCardElement(card));
+            });
+
+            setupFeedObserver();
+            updateAmbientGlow(batch[0]?.subject || state.activeSubject);
+        }
+
+        function appendMoreCards() {
+            const feed = document.getElementById('feed-container');
+            const pool = getFilteredCards();
+            if (!feed || pool.length === 0) return;
+
+            const batch = shuffleArray(pool).slice(0, Math.min(pool.length, 10));
+            batch.forEach(card => {
+                feed.appendChild(createCardElement(card));
+            });
+            setupFeedObserver();
+        }
+
+        function updateAmbientGlow(subjectKey) {
+            const theme = THEMES[subjectKey] || THEMES.All;
+            const ambient = document.getElementById('ambient-bg');
+            if (ambient) {
+                ambient.style.background = `radial-gradient(circle at 50% 45%, ${theme.glow} 0%, #05050a 65%)`;
+            }
+        }
+
+        function setupFeedObserver() {
+            const feed = document.getElementById('feed-container');
+            if (!feed) return;
+            if (feedObserver) feedObserver.disconnect();
+
+            const cards = feed.querySelectorAll('.study-card');
+            feedObserver = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        const subj = entry.target.dataset.subject || 'All';
+                        updateAmbientGlow(subj);
+                        const idx = Array.from(feed.children).indexOf(entry.target);
+                        if (idx >= feed.children.length - 3) {
+                            appendMoreCards();
+                        }
+                    }
+                });
+            }, { root: feed, threshold: 0.65 });
+
+            cards.forEach(c => feedObserver.observe(c));
+        }
+
+        function createCardElement(card) {
+            const instanceId = `c_${++cardInstanceCounter}`;
+            const theme = THEMES[card.subject] || THEMES.Custom;
+            const isSaved = state.savedIds.includes(card.id);
+
+            const cardEl = document.createElement('section');
+            cardEl.className = `study-card flex flex-col justify-between bg-gradient-to-b ${theme.grad} pt-36 pb-6 px-4 pr-16 overflow-hidden`;
+            cardEl.dataset.subject = card.subject;
+
+            let bodyHtml = '';
+
+            if (card.type === 'mcq') {
+                const optionObjs = card.options.map((text, idx) => ({
+                    text,
+                    isCorrect: idx === card.answer
+                }));
+                const shuffledOpts = shuffleArray(optionObjs);
+                const letters = ['A', 'B', 'C', 'D'];
+
+                bodyHtml = `
+                    <div class="my-auto">
+                        <div class="flex flex-wrap items-center gap-1.5 mb-3">
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider border ${theme.badge}">${escapeHtml(card.subject)}</span>
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-white/10 text-slate-200 border border-white/15">${escapeHtml(card.chapter || 'Board Revision')}</span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-black/30 text-amber-300 border border-amber-400/25">${escapeHtml(card.tag || '1-Mark MCQ')}</span>
+                        </div>
+
+                        <h2 class="text-lg sm:text-xl font-extrabold text-white leading-snug mb-4 drop-shadow">
+                            ${escapeHtml(card.q)}
+                        </h2>
+
+                        <div id="opts-${instanceId}" class="space-y-2.5">
+                            ${shuffledOpts.map((opt, idx) => `
+                                <button type="button"
+                                        data-correct="${opt.isCorrect}"
+                                        onclick="handleMcqAnswer(this, '${instanceId}', '${card.id}')"
+                                        class="mcq-opt w-full text-left flex items-center gap-3 px-3.5 py-3 rounded-2xl bg-slate-900/75 hover:bg-slate-800/90 border border-white/15 text-sm font-semibold text-slate-100 backdrop-blur-md transition active:scale-[0.98] cursor-pointer">
+                                    <span class="w-6 h-6 rounded-lg bg-white/10 flex items-center justify-center text-xs font-extrabold font-mono-code shrink-0">${letters[idx] || idx + 1}</span>
+                                    <span class="leading-snug">${escapeHtml(opt.text)}</span>
+                                </button>
+                            `).join('')}
+                        </div>
+
+                        <div id="tip-${instanceId}" class="hidden mt-3.5 p-3 rounded-2xl bg-slate-950/80 border border-emerald-400/35 text-xs text-slate-200 leading-relaxed animate-pop">
+                            <div class="font-extrabold text-emerald-300 mb-0.5">💡 Board Exam Tip</div>
+                            <div>${escapeHtml(card.tip || 'Great revision point for Class 10th Boards!')}</div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                // Flashcard / Quick Concept Card
+                bodyHtml = `
+                    <div class="my-auto">
+                        <div class="flex flex-wrap items-center gap-1.5 mb-3">
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider border ${theme.badge}">${escapeHtml(card.subject)}</span>
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-white/10 text-slate-200 border border-white/15">${escapeHtml(card.chapter || 'Key Concept')}</span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-black/30 text-cyan-300 border border-cyan-400/25">${escapeHtml(card.tag || 'Flashcard')}</span>
+                        </div>
+
+                        <div onclick="revealFlashcard('${instanceId}')"
+                             class="p-5 rounded-3xl bg-slate-950/75 border border-white/20 backdrop-blur-md shadow-2xl cursor-pointer active:scale-[0.99] transition">
+                            <div class="text-[10px] font-extrabold uppercase tracking-widest text-slate-400 mb-2">Tap Card to Reveal Answer 👇</div>
+                            <h2 class="text-lg sm:text-xl font-extrabold text-white leading-snug mb-3">
+                                ${escapeHtml(card.front)}
+                            </h2>
+
+                            <div id="flash-back-${instanceId}" class="hidden pt-3 mt-3 border-t border-white/15 animate-pop">
+                                <div class="text-sm font-bold text-emerald-300 whitespace-pre-line font-mono-code leading-relaxed">${escapeHtml(card.back)}</div>
+                            </div>
+                        </div>
+
+                        <button id="flash-claim-${instanceId}" type="button"
+                                onclick="claimFlashXp('${instanceId}', '${card.id}')"
+                                class="hidden mt-3 w-full py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-extrabold text-xs shadow-lg cursor-pointer active:scale-95 transition animate-pop">
+                            ✅ Got It! Claim +15 XP
+                        </button>
+
+                        <div id="tip-${instanceId}" class="hidden mt-3 p-3 rounded-2xl bg-slate-950/80 border border-cyan-400/35 text-xs text-slate-200 leading-relaxed animate-pop">
+                            <div class="font-extrabold text-cyan-300 mb-0.5">⚡ Quick Memory Hack</div>
+                            <div>${escapeHtml(card.tip || 'Swipe up for the next high-yield Board concept!')}</div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            cardEl.innerHTML = `
+                ${bodyHtml}
+
+                <!-- Bottom Swipe Hint -->
+                <div id="nudge-${instanceId}" class="flex items-center justify-center gap-1.5 text-[11px] font-bold text-slate-300 opacity-50 transition pt-2">
+                    <span class="animate-bounce-up">↑</span>
+                    <span>Swipe up for next card</span>
+                </div>
+
+                <!-- Right-Side TikTok Floating Action Rail -->
+                <div class="absolute right-2.5 bottom-16 z-20 flex flex-col items-center gap-3">
+                    <!-- Heart / Save -->
+                    <button type="button" onclick="toggleSaveCard('${card.id}', this)" title="Save to Weak Spots"
+                            class="flex flex-col items-center gap-0.5 group cursor-pointer active:scale-90 transition">
+                        <div class="w-10 h-10 rounded-full bg-slate-950/65 border border-white/15 backdrop-blur-md flex items-center justify-center text-lg shadow-lg group-hover:bg-slate-900">
+                            <span class="heart-icon">${isSaved ? '❤️' : '🤍'}</span>
+                        </div>
+                        <span class="text-[9px] font-bold text-slate-200 drop-shadow">Save</span>
+                    </button>
+
+                    <!-- Power-Up Shop -->
+                    <button type="button" onclick="openShopModal()" title="Power-Up Shop"
+                            class="flex flex-col items-center gap-0.5 group cursor-pointer active:scale-90 transition">
+                        <div class="w-10 h-10 rounded-full bg-amber-950/75 border border-amber-400/35 backdrop-blur-md flex items-center justify-center text-base shadow-lg group-hover:bg-amber-900">
+                            🛒
+                        </div>
+                        <span class="text-[9px] font-bold text-amber-200 drop-shadow">Shop</span>
+                    </button>
+
+                    <!-- 50-50 Power-up (Only on MCQ cards) -->
+                    ${card.type === 'mcq' ? `
+                    <button type="button" onclick="useFiftyFifty('${instanceId}')" title="Use 50-50 Eliminator"
+                            class="flex flex-col items-center gap-0.5 group cursor-pointer active:scale-90 transition">
+                        <div class="w-10 h-10 rounded-full bg-fuchsia-950/75 border border-fuchsia-400/35 backdrop-blur-md flex items-center justify-center text-base shadow-lg group-hover:bg-fuchsia-900">
+                            ✂️
+                        </div>
+                        <span class="text-[9px] font-bold text-fuchsia-200 drop-shadow">50-50</span>
+                    </button>` : ''}
+
+                    <!-- + Add Notes -->
+                    <button type="button" onclick="openNotesModal()" title="Add Custom Notes"
+                            class="flex flex-col items-center gap-0.5 group cursor-pointer active:scale-90 transition">
+                        <div class="w-10 h-10 rounded-full bg-slate-950/65 border border-white/15 backdrop-blur-md flex items-center justify-center text-lg font-bold text-white shadow-lg group-hover:bg-slate-900">
+                            ＋
+                        </div>
+                        <span class="text-[9px] font-bold text-slate-200 drop-shadow">Notes</span>
+                    </button>
+
+                    <!-- Leaderboard -->
+                    <button type="button" onclick="openLeaderboardModal()" title="Board Toppers Leaderboard"
+                            class="flex flex-col items-center gap-0.5 group cursor-pointer active:scale-90 transition">
+                        <div class="w-10 h-10 rounded-full bg-violet-950/75 border border-violet-400/35 backdrop-blur-md flex items-center justify-center text-base shadow-lg group-hover:bg-violet-900">
+                            🏆
+                        </div>
+                        <span class="text-[9px] font-bold text-violet-200 drop-shadow">Rank</span>
+                    </button>
+
+                    <!-- Who Used It / Time Tracker -->
+                    <button type="button" onclick="openUsageModal()" title="Who Used It & Study Time"
+                            class="flex flex-col items-center gap-0.5 group cursor-pointer active:scale-90 transition">
+                        <div class="w-10 h-10 rounded-full bg-cyan-950/75 border border-cyan-400/35 backdrop-blur-md flex items-center justify-center text-base shadow-lg group-hover:bg-cyan-900">
+                            👥
+                        </div>
+                        <span class="text-[9px] font-bold text-cyan-200 drop-shadow">Users</span>
+                    </button>
+                </div>
+            `;
+            return cardEl;
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        // ==========================================
+        // 7. INTERACTIONS & GAMIFICATION LOGIC
+        // ==========================================
+        window.handleMcqAnswer = function (btn, instanceId, cardId) {
+            const container = document.getElementById(`opts-${instanceId}`);
+            if (!container || container.dataset.answered === 'true') return;
+            container.dataset.answered = 'true';
+
+            const isCorrect = btn.dataset.correct === 'true';
+            const allBtns = container.querySelectorAll('.mcq-opt');
+
+            allBtns.forEach(b => {
+                b.disabled = true;
+                if (b.dataset.correct === 'true') {
+                    b.classList.remove('bg-slate-900/75', 'border-white/15');
+                    b.classList.add('bg-emerald-500/25', 'border-emerald-400', 'text-emerald-200');
+                }
+            });
+
+            state.answeredCount++;
+
+            if (isCorrect) {
+                state.correctCount++;
+                state.streak++;
+                if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+
+                // Remove from missed if mastered
+                state.missedIds = state.missedIds.filter(id => id !== cardId);
+
+                const mult = getComboMultiplier(state.streak);
+                let xpGain = 20 * mult;
+                let coinGain = 5 * mult;
+
+                if (state.powerups.doubleXp > 0) {
+                    xpGain *= 2;
+                    state.powerups.doubleXp--;
+                }
+
+                state.xp += xpGain;
+                state.coins += coinGain;
+                syncActiveUserStats(xpGain, 1);
+
+                sfxCorrect(state.streak);
+                const rect = btn.getBoundingClientRect();
+                const shellRect = document.getElementById('app-shell').getBoundingClientRect();
+                spawnConfetti(rect.left - shellRect.left + rect.width / 2, rect.top - shellRect.top + 10, 28);
+                showToast(`+${xpGain} XP  •  +${coinGain} 🪙`);
+
+                if (state.streak === 5 || state.streak === 10 || state.streak === 15 || (state.streak > 15 && state.streak % 10 === 0)) {
+                    triggerMilestone(state.streak);
+                }
+            } else {
+                btn.classList.remove('bg-slate-900/75', 'border-white/15');
+                btn.classList.add('bg-rose-500/30', 'border-rose-400', 'text-rose-200', 'animate-shake');
+                sfxWrong();
+
+                if (!state.missedIds.includes(cardId)) state.missedIds.push(cardId);
+
+                if (state.powerups.shield > 0 && state.streak > 0) {
+                    state.powerups.shield--;
+                    showToast('🛡️ Streak Shield saved your combo!');
+                } else {
+                    state.streak = 0;
+                }
+            }
+
+            // Always reveal Board Tip after answering
+            const tip = document.getElementById(`tip-${instanceId}`);
+            if (tip) tip.classList.remove('hidden');
+
+            // Highlight swipe nudge
+            const nudge = document.getElementById(`nudge-${instanceId}`);
+            if (nudge) {
+                nudge.classList.remove('opacity-50');
+                nudge.classList.add('opacity-100', 'text-white');
+            }
+
+            saveState();
+            updateHUD();
+        };
+
+        window.revealFlashcard = function (instanceId) {
+            const back = document.getElementById(`flash-back-${instanceId}`);
+            const claim = document.getElementById(`flash-claim-${instanceId}`);
+            const tip = document.getElementById(`tip-${instanceId}`);
+            if (!back) return;
+            if (back.classList.contains('hidden')) {
+                sfxSwipe();
+                back.classList.remove('hidden');
+                if (claim && claim.dataset.claimed !== 'true') claim.classList.remove('hidden');
+                if (tip) tip.classList.remove('hidden');
+            }
+        };
+
+        window.claimFlashXp = function (instanceId, cardId) {
+            const claim = document.getElementById(`flash-claim-${instanceId}`);
+            if (!claim || claim.dataset.claimed === 'true') return;
+            claim.dataset.claimed = 'true';
+            claim.textContent = 'Mastered! Swipe up ↑';
+            claim.classList.remove('from-emerald-500', 'to-teal-500', 'text-slate-950');
+            claim.classList.add('bg-white/15', 'text-emerald-300');
+
+            state.answeredCount++;
+            state.correctCount++;
+            state.streak++;
+            if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+
+            let xpGain = 15 * getComboMultiplier(state.streak);
+            if (state.powerups.doubleXp > 0) {
+                xpGain *= 2;
+                state.powerups.doubleXp--;
+            }
+            state.xp += xpGain;
+            state.coins += 5;
+            syncActiveUserStats(xpGain, 1);
+
+            sfxCorrect(state.streak);
+            const shell = document.getElementById('app-shell');
+            spawnConfetti(shell.clientWidth / 2, shell.clientHeight * 0.55, 22);
+            showToast(`Locked In! +${xpGain} XP • +5 🪙`);
+
+            if (state.streak === 5 || state.streak === 10 || state.streak === 15) {
+                triggerMilestone(state.streak);
+            }
+
+            saveState();
+            updateHUD();
+        };
+
+        window.toggleTip = function (instanceId) {
+            const tip = document.getElementById(`tip-${instanceId}`);
+            if (tip) {
+                tip.classList.toggle('hidden');
+                sfxSwipe();
+            }
+        };
+
+        window.toggleSaveCard = function (cardId, btn) {
+            const idx = state.savedIds.indexOf(cardId);
+            const icon = btn.querySelector('.heart-icon');
+            if (idx === -1) {
+                state.savedIds.push(cardId);
+                if (icon) icon.textContent = '❤️';
+                showToast('Saved to Weak Spots ❤️');
+            } else {
+                state.savedIds.splice(idx, 1);
+                if (icon) icon.textContent = '🤍';
+                showToast('Removed from Saved');
+            }
+            sfxSwipe();
+            saveState();
+        };
+
+        window.useFiftyFifty = function (instanceId) {
+            const container = document.getElementById(`opts-${instanceId}`);
+            if (!container || container.dataset.answered === 'true') return;
+            if (container.dataset.fiftyUsed === 'true') {
+                showToast('50-50 already used on this card!');
+                return;
+            }
+            if (state.powerups.fifty <= 0) {
+                showToast('No 50-50 left! Buy in Shop 🪙');
+                openShopModal();
+                return;
+            }
+
+            const wrongBtns = Array.from(container.querySelectorAll('.mcq-opt'))
+                .filter(b => b.dataset.correct === 'false');
+            shuffleArray(wrongBtns).slice(0, 2).forEach(b => {
+                b.disabled = true;
+                b.classList.add('opacity-20', 'line-through', 'pointer-events-none');
+            });
+
+            container.dataset.fiftyUsed = 'true';
+            state.powerups.fifty--;
+            sfxSwipe();
+            showToast('✂️ 2 wrong options eliminated!');
+            saveState();
+            updateHUD();
+        };
+
+        window.buyPowerUp = function (type, cost) {
+            if (state.coins < cost) {
+                sfxWrong();
+                showToast(`Need ${cost} 🪙 — keep swiping!`);
+                return;
+            }
+            state.coins -= cost;
+            if (type === 'shield') state.powerups.shield += 1;
+            if (type === 'doubleXp') state.powerups.doubleXp += 5;
+            if (type === 'fifty') state.powerups.fifty += 1;
+
+            sfxMilestone();
+            showToast('Power-Up Purchased! ⚡');
+            saveState();
+            updateHUD();
+            document.getElementById('shop-coins').textContent = state.coins;
+        };
+
+        // ==========================================
+        // 8. HUD, TABS & MODALS
+        // ==========================================
+        function renderSubjectTabs() {
+            const tabsEl = document.getElementById('subject-tabs');
+            const order = ['All', 'Maths', 'Science', 'SST', 'English', 'Custom', 'Saved'];
+            tabsEl.innerHTML = order.map(key => {
+                const t = THEMES[key];
+                const active = state.activeSubject === key;
+                return `
+                    <button type="button" onclick="selectSubject('${key}')"
+                            class="shrink-0 px-3 py-1 rounded-full text-xs font-bold border transition cursor-pointer active:scale-95 ${
+                                active ? t.tabActive + ' shadow-md' : 'bg-white/5 text-slate-300 border-white/10 hover:bg-white/15'
+                            }">
+                        ${t.label}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        window.selectSubject = function (subject) {
+            state.activeSubject = subject;
+            sfxSwipe();
+            renderSubjectTabs();
+            buildFeed(true);
+        };
+
+        function updateHUD() {
+            const level = Math.floor(state.xp / 150) + 1;
+            const mult = getComboMultiplier(state.streak);
+            const activeUser = getActiveUser();
+
+            document.getElementById('hud-user-name').textContent = activeUser ? activeUser.name : 'Guest';
+            document.getElementById('hud-session-timer').textContent = formatClock(currentSessionSeconds);
+            document.getElementById('hud-rank-badge').textContent = `#${getMyCurrentRank('all')}`;
+
+            document.getElementById('hud-streak').textContent = state.streak;
+            document.getElementById('hud-level').textContent = `Lv.${level}`;
+            document.getElementById('hud-coins').textContent = state.coins;
+            document.getElementById('btn-sound').textContent = state.soundOn ? '🔊' : '🔇';
+
+            const comboBadge = document.getElementById('hud-combo');
+            if (mult > 1) {
+                comboBadge.textContent = `x${mult}`;
+                comboBadge.classList.remove('hidden');
+            } else {
+                comboBadge.classList.add('hidden');
+            }
+
+            // Board Readiness % (climbs smoothly based on correct answers up to 100%)
+            const readiness = Math.min(100, Math.round((state.correctCount / 35) * 100));
+            document.getElementById('hud-readiness-text').textContent = `${readiness}%`;
+            document.getElementById('hud-readiness-bar').style.width = `${readiness}%`;
+
+            // Active Buffs Bar
+            const hasBuffs = state.powerups.shield > 0 || state.powerups.doubleXp > 0 || state.powerups.fifty > 0;
+            const buffsBar = document.getElementById('active-buffs-bar');
+            buffsBar.classList.toggle('hidden', !hasBuffs);
+            buffsBar.classList.toggle('flex', hasBuffs);
+
+            document.getElementById('buff-shield').classList.toggle('hidden', state.powerups.shield <= 0);
+            document.getElementById('buff-2x').classList.toggle('hidden', state.powerups.doubleXp <= 0);
+            document.getElementById('buff-2x-count').textContent = state.powerups.doubleXp;
+            document.getElementById('buff-5050').classList.toggle('hidden', state.powerups.fifty <= 0);
+            document.getElementById('buff-5050-count').textContent = state.powerups.fifty;
+
+            document.getElementById('custom-count-label').textContent = state.customCards.length;
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const box = document.getElementById('toast-box');
+            document.getElementById('toast-text').textContent = msg;
+            box.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => box.classList.add('hidden'), 1900);
+        }
+
+        let milestoneTimer = null;
+        function triggerMilestone(streak) {
+            const banner = document.getElementById('milestone-banner');
+            const mult = getComboMultiplier(streak);
+            document.getElementById('milestone-text').textContent = `UNSTOPPABLE! ${streak} STREAK (${mult}x COMBO) 🔥`;
+            banner.classList.remove('hidden');
+            sfxMilestone();
+            const shell = document.getElementById('app-shell');
+            spawnConfetti(shell.clientWidth / 2, 120, 42);
+            clearTimeout(milestoneTimer);
+            milestoneTimer = setTimeout(() => banner.classList.add('hidden'), 2400);
+        }
+
+        // Modals
+        function openShopModal() {
+            document.getElementById('shop-coins').textContent = state.coins;
+            document.getElementById('shop-best-streak').textContent = state.bestStreak;
+            document.getElementById('shop-total-xp').textContent = state.xp;
+            document.getElementById('shop-modal').classList.remove('hidden');
+        }
+
+        window.openNotesModal = function () {
+            document.getElementById('custom-count-label').textContent = state.customCards.length;
+            document.getElementById('notes-modal').classList.remove('hidden');
+        };
+
+        // ==========================================
+        // 8B. LEADERBOARD & USER TIME TRACKING
+        // ==========================================
+        function getLeaderboardEntries(tab = 'all') {
+            const activeUser = getActiveUser();
+            const myEntry = {
+                id: 'ME',
+                name: activeUser ? `${activeUser.name} (You)` : 'You',
+                avatar: '👑',
+                board: activeUser ? activeUser.board : 'CBSE',
+                xp: state.xp,
+                todayXp: state.xp,
+                streak: state.bestStreak,
+                isMe: true
+            };
+            const list = [...FAKE_RIVALS.map(r => ({ ...r, isMe: false })), myEntry];
+            const sortKey = tab === 'today' ? 'todayXp' : 'xp';
+            list.sort((a, b) => b[sortKey] - a[sortKey]);
+            return list;
+        }
+
+        function getMyCurrentRank(tab = 'all') {
+            const list = getLeaderboardEntries(tab);
+            const idx = list.findIndex(item => item.isMe);
+            return idx === -1 ? list.length : idx + 1;
+        }
+
+        window.openLeaderboardModal = function () {
+            renderLeaderboard();
+            document.getElementById('leaderboard-modal').classList.remove('hidden');
+            sfxSwipe();
+        };
+
+        window.switchLeaderboardTab = function (tab) {
+            leaderboardTab = tab;
+            const tabAll = document.getElementById('lb-tab-all');
+            const tabToday = document.getElementById('lb-tab-today');
+            if (tab === 'all') {
+                tabAll.className = 'py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer bg-violet-600 text-white';
+                tabToday.className = 'py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer text-slate-400 hover:text-white';
+            } else {
+                tabToday.className = 'py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer bg-orange-500 text-white';
+                tabAll.className = 'py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer text-slate-400 hover:text-white';
+            }
+            renderLeaderboard();
+            sfxSwipe();
+        };
+
+        function renderLeaderboard() {
+            const list = getLeaderboardEntries(leaderboardTab);
+            const sortKey = leaderboardTab === 'today' ? 'todayXp' : 'xp';
+            const myIndex = list.findIndex(e => e.isMe);
+            const myRank = myIndex + 1;
+
+            document.getElementById('lb-my-rank-pill').textContent = `Rank #${myRank}`;
+            const overtakeEl = document.getElementById('lb-overtake-text');
+            if (myIndex > 0) {
+                const above = list[myIndex - 1];
+                const diff = Math.max(1, above[sortKey] - list[myIndex][sortKey] + 1);
+                overtakeEl.textContent = `Need +${diff} XP to overtake ${above.name}!`;
+            } else {
+                overtakeEl.textContent = `You're #1 on the Class 10th Board! 👑`;
+            }
+
+            const medals = ['🥇', '🥈', '🥉'];
+            const container = document.getElementById('leaderboard-list');
+            container.innerHTML = list.map((entry, idx) => {
+                const rankDisplay = idx < 3 ? medals[idx] : `#${idx + 1}`;
+                const boardBadge = entry.board === 'UP Board'
+                    ? 'bg-amber-500/20 text-amber-300 border-amber-400/30'
+                    : 'bg-cyan-500/20 text-cyan-300 border-cyan-400/30';
+                return `
+                    <div class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl border transition ${
+                        entry.isMe ? 'rank-row-me' : 'bg-slate-800/70 border-white/10'
+                    }">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="w-7 text-center font-mono-code font-extrabold text-xs ${idx < 3 ? 'text-base' : 'text-slate-400'}">${rankDisplay}</span>
+                            <div class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-base shrink-0">${entry.avatar}</div>
+                            <div class="min-w-0">
+                                <div class="text-xs font-extrabold text-white truncate">${escapeHtml(entry.name)}</div>
+                                <div class="flex items-center gap-1.5 mt-0.5">
+                                    <span class="px-1.5 py-0.2 rounded text-[9px] font-bold border ${boardBadge}">${escapeHtml(entry.board)}</span>
+                                    <span class="text-[10px] text-orange-300 font-mono-code">🔥 ${entry.streak}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <div class="text-xs font-extrabold text-emerald-300 font-mono-code">${entry[sortKey]} XP</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Subtle simulated rival XP activity every 18s
+        function startRivalSimulation() {
+            setInterval(() => {
+                if (document.hidden) return;
+                const r = FAKE_RIVALS[Math.floor(Math.random() * FAKE_RIVALS.length)];
+                const gain = 10 + Math.floor(Math.random() * 25);
+                r.xp += gain;
+                r.todayXp += gain;
+                if (!document.getElementById('leaderboard-modal').classList.contains('hidden')) {
+                    renderLeaderboard();
+                }
+                document.getElementById('hud-rank-badge').textContent = `#${getMyCurrentRank('all')}`;
+            }, 18000);
+        }
+
+        // User Profile & Switcher
+        window.selectBoardTag = function (board) {
+            selectedBoardTag = board;
+            document.querySelectorAll('.board-opt').forEach(btn => {
+                const isSelected = btn.dataset.board === board;
+                btn.className = isSelected
+                    ? 'board-opt py-2 rounded-xl text-xs font-extrabold border border-violet-400 bg-violet-600 text-white cursor-pointer'
+                    : 'board-opt py-2 rounded-xl text-xs font-extrabold border border-white/15 bg-slate-800 text-slate-300 cursor-pointer';
+            });
+        };
+
+        window.openProfileModal = function (allowClose = false) {
+            document.getElementById('usage-modal').classList.add('hidden');
+            const closeBtn = document.getElementById('btn-close-profile');
+            closeBtn.classList.toggle('hidden', !allowClose);
+
+            const usersList = Object.values(state.users);
+            const wrap = document.getElementById('existing-users-wrap');
+            const chips = document.getElementById('existing-users-chips');
+            if (usersList.length > 0) {
+                wrap.classList.remove('hidden');
+                chips.innerHTML = usersList.map(u => `
+                    <button type="button" onclick="switchToExistingUser('${u.id}')"
+                            class="px-3 py-1.5 rounded-full text-xs font-bold border transition cursor-pointer active:scale-95 ${
+                                u.id === state.activeUserId
+                                    ? 'bg-emerald-500/25 border-emerald-400 text-emerald-200'
+                                    : 'bg-slate-800 border-white/15 text-slate-200 hover:bg-slate-700'
+                            }">
+                        👤 ${escapeHtml(u.name)} <span class="text-[10px] opacity-70">(${escapeHtml(u.board)})</span>
+                    </button>
+                `).join('');
+            } else {
+                wrap.classList.add('hidden');
+            }
+
+            document.getElementById('profile-name-input').value = '';
+            document.getElementById('profile-modal').classList.remove('hidden');
+        };
+
+        window.switchToExistingUser = function (userId) {
+            if (!state.users[userId]) return;
+            state.activeUserId = userId;
+            state.users[userId].sessions = (state.users[userId].sessions || 0) + 1;
+            state.users[userId].lastActive = Date.now();
+            currentSessionSeconds = 0;
+            saveState();
+            updateHUD();
+            document.getElementById('profile-modal').classList.add('hidden');
+            sfxMilestone();
+            showToast(`Welcome back, ${state.users[userId].name}! 👋`);
+        };
+
+        window.confirmUserProfile = function () {
+            const rawName = document.getElementById('profile-name-input').value.trim();
+            if (!rawName) {
+                showToast('Please enter your name first!');
+                return;
+            }
+            // Check if user with same name exists
+            const existing = Object.values(state.users).find(u => u.name.toLowerCase() === rawName.toLowerCase());
+            if (existing) {
+                existing.board = selectedBoardTag;
+                switchToExistingUser(existing.id);
+                return;
+            }
+
+            const newId = `u_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+            state.users[newId] = {
+                id: newId,
+                name: rawName,
+                board: selectedBoardTag,
+                totalSeconds: 0,
+                sessions: 1,
+                xp: 0,
+                cardsSolved: 0,
+                lastActive: Date.now()
+            };
+            state.activeUserId = newId;
+            currentSessionSeconds = 0;
+            saveState();
+            updateHUD();
+            document.getElementById('profile-modal').classList.add('hidden');
+            sfxMilestone();
+            showToast(`Let's crush Boards, ${rawName}! 🚀`);
+        };
+
+        // Usage & Time Tracker Modal
+        window.openUsageModal = function () {
+            renderUsageModal();
+            document.getElementById('usage-modal').classList.remove('hidden');
+            sfxSwipe();
+        };
+
+        function renderUsageModal() {
+            const users = Object.values(state.users).sort((a, b) => (b.lastActive || 0) - (a.lastActive || 0));
+            const totalCombinedSec = users.reduce((sum, u) => sum + (u.totalSeconds || 0), 0);
+            const activeUser = getActiveUser();
+
+            document.getElementById('usage-total-users').textContent = users.length;
+            document.getElementById('usage-total-time').textContent = formatDuration(totalCombinedSec);
+            document.getElementById('usage-active-name').textContent = activeUser ? activeUser.name : 'None';
+
+            const listEl = document.getElementById('usage-users-list');
+            if (users.length === 0) {
+                listEl.innerHTML = `<div class="text-center text-xs text-slate-400 py-6">No users recorded yet.</div>`;
+                return;
+            }
+
+            listEl.innerHTML = users.map(u => {
+                const isActive = u.id === state.activeUserId;
+                const lastDate = u.lastActive ? new Date(u.lastActive).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Just now';
+                return `
+                    <div class="p-3 rounded-2xl border ${isActive ? 'bg-violet-500/15 border-violet-400/45' : 'bg-slate-800/70 border-white/10'}">
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="text-sm font-extrabold text-white truncate">👤 ${escapeHtml(u.name)}</span>
+                                <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-white/10 text-slate-200">${escapeHtml(u.board || 'CBSE')}</span>
+                            </div>
+                            ${isActive ? `<span class="flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-[10px] font-extrabold text-emerald-300 shrink-0"><span class="live-dot"></span> Active Now</span>` : `<span class="text-[10px] text-slate-400 shrink-0">${lastDate}</span>`}
+                        </div>
+                        <div class="grid grid-cols-2 gap-y-1 gap-x-2 text-[11px] text-slate-300">
+                            <div>⏱ Total Time: <strong class="text-emerald-300 font-mono-code">${formatDuration(u.totalSeconds || 0)}</strong></div>
+                            <div>⚡ Session: <strong class="text-cyan-300 font-mono-code">${isActive ? formatDuration(currentSessionSeconds) : '—'}</strong></div>
+                            <div>📚 Solved: <strong class="text-white font-mono-code">${u.cardsSolved || 0}</strong> &bull; <strong class="text-violet-300 font-mono-code">${u.xp || 0} XP</strong></div>
+                            <div>🔁 Sessions: <strong class="text-amber-300 font-mono-code">${u.sessions || 1}</strong></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        window.copyUsageReport = function () {
+            const users = Object.values(state.users).sort((a, b) => (b.totalSeconds || 0) - (a.totalSeconds || 0));
+            const totalSec = users.reduce((s, u) => s + (u.totalSeconds || 0), 0);
+            const lines = [
+                `📊 StudyTok Class 10th — Usage & Time Report`,
+                `Total Users: ${users.length} | Combined Study Time: ${formatDuration(totalSec)}`,
+                `----------------------------------------`
+            ];
+            users.forEach((u, i) => {
+                const last = u.lastActive ? new Date(u.lastActive).toLocaleString() : 'N/A';
+                lines.push(`${i + 1}. ${u.name} (${u.board}) — Total: ${formatDuration(u.totalSeconds || 0)} | Sessions: ${u.sessions || 1} | XP: ${u.xp || 0} | Solved: ${u.cardsSolved || 0} | Last Active: ${last}`);
+            });
+
+            const text = lines.join('\n');
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast('📋 Usage Report copied to clipboard!');
+            } catch (e) {
+                showToast('Could not copy report');
+            }
+            document.body.removeChild(ta);
+        };
+
+        // Active Study Timer (1s tick, pauses automatically when tab is hidden)
+        function startActiveStudyTimer() {
+            setInterval(() => {
+                if (document.hidden) return;
+                const u = getActiveUser();
+                if (!u) return;
+
+                currentSessionSeconds++;
+                u.totalSeconds = (u.totalSeconds || 0) + 1;
+                u.lastActive = Date.now();
+                saveState();
+
+                document.getElementById('hud-session-timer').textContent = formatClock(currentSessionSeconds);
+                if (!document.getElementById('usage-modal').classList.contains('hidden')) {
+                    renderUsageModal();
+                }
+            }, 1000);
+        }
+
+        // ==========================================
+        // 9. CUSTOM NOTES PARSER
+        // ==========================================
+        function parseAndAddCustomNotes() {
+            const inputEl = document.getElementById('custom-notes-input');
+            const subject = document.getElementById('custom-subject-select').value || 'Custom';
+            const lines = inputEl.value
+                .split('\n')
+                .map(l => l.trim())
+                .filter(Boolean);
+
+            if (lines.length === 0) {
+                showToast('Paste at least 1 line of notes first!');
+                return;
+            }
+
+            let addedCount = 0;
+            lines.forEach((line, idx) => {
+                const id = `custom_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 5)}`;
+
+                if (line.includes('|')) {
+                    const parts = line.split('|').map(p => p.trim()).filter(Boolean);
+                    if (parts.length >= 3) {
+                        state.customCards.unshift({
+                            id,
+                            type: 'mcq',
+                            subject,
+                            chapter: 'My Notes',
+                            tag: 'Custom MCQ',
+                            q: parts[0],
+                            options: parts.slice(1, 5),
+                            answer: 0,
+                            tip: `Correct Answer: ${parts[1]}`
+                        });
+                        addedCount++;
+                        return;
+                    }
+                }
+
+                if (line.includes('::')) {
+                    const [front, ...rest] = line.split('::');
+                    state.customCards.unshift({
+                        id,
+                        type: 'flash',
+                        subject,
+                        chapter: 'My Notes',
+                        tag: 'Custom Flash',
+                        front: front.trim(),
+                        back: rest.join('::').trim(),
+                        tip: 'Added from your custom Class 10th notes.'
+                    });
+                    addedCount++;
+                    return;
+                }
+
+                // Plain line → Quick Revision Flashcard
+                state.customCards.unshift({
+                    id,
+                    type: 'flash',
+                    subject,
+                    chapter: 'My Notes',
+                    tag: 'Quick Note',
+                    front: 'Key Revision Point (Tap to Read)',
+                    back: line,
+                    tip: 'Lock this in before your Board Exam!'
+                });
+                addedCount++;
+            });
+
+            inputEl.value = '';
+            saveState();
+            updateHUD();
+            document.getElementById('notes-modal').classList.add('hidden');
+            sfxMilestone();
+            showToast(`Added ${addedCount} custom card${addedCount > 1 ? 's' : ''}! ✨`);
+            selectSubject(subject === 'Custom' ? 'Custom' : subject);
+        }
+
+        // ==========================================
+        // 10. INITIALIZATION
+        // ==========================================
+        window.onload = function () {
+            loadState();
+            resizeParticleCanvas();
+            window.addEventListener('resize', resizeParticleCanvas);
+
+            document.getElementById('btn-open-shop').addEventListener('click', openShopModal);
+            document.getElementById('btn-close-shop').addEventListener('click', () => {
+                document.getElementById('shop-modal').classList.add('hidden');
+            });
+            document.getElementById('profile-name-input').addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') confirmUserProfile();
+            });
+            document.getElementById('btn-close-notes').addEventListener('click', () => {
+                document.getElementById('notes-modal').classList.add('hidden');
+            });
+            document.getElementById('btn-close-leaderboard').addEventListener('click', () => {
+                document.getElementById('leaderboard-modal').classList.add('hidden');
+            });
+            document.getElementById('btn-close-usage').addEventListener('click', () => {
+                document.getElementById('usage-modal').classList.add('hidden');
+            });
+            document.getElementById('btn-close-profile').addEventListener('click', () => {
+                document.getElementById('profile-modal').classList.add('hidden');
+            });
+            document.getElementById('btn-add-notes').addEventListener('click', parseAndAddCustomNotes);
+            document.getElementById('btn-clear-notes').addEventListener('click', () => {
+                if (state.customCards.length === 0) return;
+                state.customCards = [];
+                saveState();
+                updateHUD();
+                if (state.activeSubject === 'Custom') buildFeed(true);
+                showToast('Cleared all custom notes');
+            });
+            document.getElementById('btn-sound').addEventListener('click', () => {
+                state.soundOn = !state.soundOn;
+                saveState();
+                updateHUD();
+                if (state.soundOn) sfxSwipe();
+            });
+
+            renderSubjectTabs();
+            updateHUD();
+            buildFeed(true);
+            animateParticles();
+            startActiveStudyTimer();
+            startRivalSimulation();
+
+            // Prompt "Who's Studying?" on first launch if no active user exists
+            if (!getActiveUser()) {
+                openProfileModal(false);
+            } else {
+                const u = getActiveUser();
+                u.sessions = (u.sessions || 0) + 1;
+                u.lastActive = Date.now();
+                saveState();
+            }
+        };
+    </script>
+</body>
+</html>
